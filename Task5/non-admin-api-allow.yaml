@@ -1,0 +1,227 @@
+# Сетевые политики для PropDevelopment — изоляция трафика между сервисами
+# Namespace: propdevelopment-app
+#
+# Схема разрешённого трафика:
+#   front-end        <──> back-end-api        (публичная часть)
+#   admin-front-end  <──> admin-back-end-api  (административная часть)
+#
+# Весь остальной трафик запрещён по умолчанию после применения deny-all политики
+
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# ПОЛИТИКА 0: Default Deny All
+# Запрещает весь входящий и исходящий трафик между подами по умолчанию.
+# Это базовая политика — без неё все остальные политики не дают эффекта.
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: propdevelopment-app
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# ПОЛИТИКА 1: front-end → back-end-api (входящий трафик на back-end-api)
+# Разрешает поду с role=front-end обращаться к поду role=back-end-api
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-to-backend-api
+  namespace: propdevelopment-app
+spec:
+  podSelector:
+    matchLabels:
+      role: back-end-api
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          role: front-end
+    ports:
+    - protocol: TCP
+      port: 80
+
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# ПОЛИТИКА 2: back-end-api → front-end (входящий трафик на front-end)
+# Разрешает поду с role=back-end-api отправлять ответы обратно на front-end
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-backend-api-to-frontend
+  namespace: propdevelopment-app
+spec:
+  podSelector:
+    matchLabels:
+      role: front-end
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          role: back-end-api
+    ports:
+    - protocol: TCP
+      port: 80
+
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# ПОЛИТИКА 3: admin-front-end → admin-back-end-api
+# Разрешает поду с role=admin-front-end обращаться к role=admin-back-end-api
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-frontend-to-admin-backend-api
+  namespace: propdevelopment-app
+spec:
+  podSelector:
+    matchLabels:
+      role: admin-back-end-api
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          role: admin-front-end
+    ports:
+    - protocol: TCP
+      port: 80
+
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# ПОЛИТИКА 4: admin-back-end-api → admin-front-end
+# Разрешает поду с role=admin-back-end-api отвечать на admin-front-end
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-backend-api-to-admin-frontend
+  namespace: propdevelopment-app
+spec:
+  podSelector:
+    matchLabels:
+      role: admin-front-end
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          role: admin-back-end-api
+    ports:
+    - protocol: TCP
+      port: 80
+
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# ПОЛИТИКА 5: Исходящий трафик для front-end (только к back-end-api)
+# Разрешает front-end инициировать соединения только к back-end-api
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-egress-to-backend-api
+  namespace: propdevelopment-app
+spec:
+  podSelector:
+    matchLabels:
+      role: front-end
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          role: back-end-api
+    ports:
+    - protocol: TCP
+      port: 80
+  # DNS resolution (необходимо для работы сервисов)
+  - ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# ПОЛИТИКА 6: Исходящий трафик для admin-front-end (только к admin-back-end-api)
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-frontend-egress-to-admin-backend
+  namespace: propdevelopment-app
+spec:
+  podSelector:
+    matchLabels:
+      role: admin-front-end
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          role: admin-back-end-api
+    ports:
+    - protocol: TCP
+      port: 80
+  # DNS resolution
+  - ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# ПОЛИТИКА 7: Исходящий DNS для backend-сервисов (если нужны внешние вызовы)
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-backend-dns-egress
+  namespace: propdevelopment-app
+spec:
+  podSelector:
+    matchLabels:
+      role: back-end-api
+  policyTypes:
+  - Egress
+  egress:
+  - ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-backend-dns-egress
+  namespace: propdevelopment-app
+spec:
+  podSelector:
+    matchLabels:
+      role: admin-back-end-api
+  policyTypes:
+  - Egress
+  egress:
+  - ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53

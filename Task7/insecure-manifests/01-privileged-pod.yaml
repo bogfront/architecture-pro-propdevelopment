@@ -1,0 +1,13 @@
+# НЕБЕЗОПАСНЫЙ манифест — нарушение: privileged: true
+# Этот под НЕ пройдёт валидацию в namespace audit-zone с PodSecurity restricted
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privileged
+  namespace: audit-zone
+spec:
+  containers:
+    - name: nginx
+      image: nginx
+      securityContext:
+        privileged: true

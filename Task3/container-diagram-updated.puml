@@ -1,0 +1,100 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма контейнеров C4 — PropDevelopment (обновлённая с Умным домом)
+
+Person(client, "Клиент", "Потенциальный покупатель недвижимости")
+Person(owner, "Собственник", "Владелец жилья, приобретённого у PropDevelopment")
+Person(employee, "Сотрудник", "Менеджер / оператор компании")
+
+System_Boundary(sales_domain, "Домен: Продажи") {
+    Container(showcase, "Витрина продаж", "Web App / Monolith", "Подбор и бронирование недвижимости")
+    Container(tour_app, "client-tour-app", "Web App", "Онлайн-тур по объектам")
+    ContainerDb(tour_db, "tour-db", "PostgreSQL", "Данные туров и осмотров")
+    Container(mart_app, "client-mart-app", "Web App", "Онлайн-сделка")
+    ContainerDb(mart_db, "mart-db", "PostgreSQL", "Данные сделок")
+    Container(crm_app, "client-crm-app", "Web App", "CRM клиентов")
+    ContainerDb(crm_db, "crm-db", "PostgreSQL", "Данные клиентов (ПДн)")
+    Container(estate_app, "client-mart-estate-app", "Web App", "Управление данными недвижимости")
+    ContainerDb(estate_db, "estate-db", "PostgreSQL", "Данные о недвижимости")
+}
+
+System_Boundary(tenant_domain, "Домен: ЖКУ") {
+    Container(tenant_showcase, "Витрина ЖКУ", "Web App", "Информация об услугах для собственников")
+    Container(tenant_core, "tenant-core-app", "Microservice", "Основной сервис для собственников")
+    ContainerDb(tenant_db, "tenant-db", "PostgreSQL", "Данные собственников и услуг")
+    Container(tenant_crm, "tenant-crm-app", "Web App", "CRM собственников")
+    ContainerDb(tenant_crm_db, "tenant-crm-db", "PostgreSQL", "ПДн собственников")
+    Container(mobile_app, "Мобильное приложение", "iOS/Android", "Приложение для собственников.\nОплата ЖКУ, Умный дом, информация")
+}
+
+System_Boundary(finance_domain, "Домен: Финансы") {
+    Container(accountant, "accountant-service-1", "Microservice", "Система финансового учёта")
+    ContainerDb(accountant_db, "accountant-db", "PostgreSQL", "Финансовые данные")
+    Container(directory, "Служба каталогов", "Service", "Справочники и каталоги")
+}
+
+System_Boundary(data_domain, "Домен: Data") {
+    ContainerDb(data_warehouse, "Data Warehouse", "ClickHouse/S3", "Хранилище данных")
+    Container(bi, "BI & Отчётность", "Tableau/PowerBI", "Аналитика и отчёты")
+}
+
+' ===== НОВЫЕ КОМПОНЕНТЫ: УМНЫЙ ДОМ =====
+System_Boundary(smarthome_domain, "Домен: Умный дом (НОВЫЙ)") {
+    Container(smarthome_gateway, "Smart Home API Gateway", "API Gateway\n[НОВЫЙ]", "Единая точка интеграции с партнёрами.\nАутентификация, авторизация,\nRate Limiting, аудит трафика.\nИзоляция данных по ЖК.")
+    Container(smarthome_service, "smarthome-service", "Microservice\n[НОВЫЙ]", "Бизнес-логика управления Умным домом.\nУправление правами доступа жильцов.\nОбработка событий от устройств.")
+    ContainerDb(smarthome_db, "smarthome-db", "PostgreSQL\n[НОВЫЙ]", "Реестр устройств, права доступа,\nжурнал событий (без биометрии)")
+    Container(biometric_proxy, "Biometric Data Proxy", "Proxy Service\n[НОВЫЙ]", "Изолированный прокси для работы\nс биометрическими данными.\nПДн (биометрия) не попадает\nв основные системы PropDevelopment.")
+}
+' =======================================
+
+System_Ext(uc_api, "API управляющих компаний", "Внешние системы УК.\nОплата ЖКУ, данные о доме.")
+System_Ext(gov_systems, "Государственные системы", "Росреестр, ЕСИА и др.")
+System_Ext(smart_intercom_ext, "Платформа Умный домофон\n[ВНЕШНИЙ ПАРТНЁР]", "Видеодомофон + биометрия лица")
+System_Ext(smart_barrier_ext, "Платформа Умный шлагбаум\n[ВНЕШНИЙ ПАРТНЁР]", "Распознавание номеров авто")
+Container(firewall, "Межсетевой экран (Firewall)", "Network", "Контроль внешнего доступа")
+
+' Внешние пользователи
+Rel(client, firewall, "HTTPS")
+Rel(owner, firewall, "HTTPS / Mobile")
+Rel(employee, showcase, "Внутренний доступ")
+Rel(firewall, showcase, "HTTPS")
+Rel(firewall, mobile_app, "HTTPS")
+
+' Продажи
+Rel(showcase, tour_app, "REST API")
+Rel(showcase, mart_app, "REST API")
+Rel(showcase, crm_app, "REST API")
+Rel(tour_app, tour_db, "JDBC")
+Rel(mart_app, mart_db, "JDBC")
+Rel(crm_app, crm_db, "JDBC")
+Rel(estate_app, estate_db, "JDBC")
+Rel(mart_app, gov_systems, "REST/СМЭВ")
+
+' ЖКУ
+Rel(mobile_app, tenant_core, "REST API / HTTPS")
+Rel(tenant_core, tenant_db, "JDBC")
+Rel(tenant_crm, tenant_crm_db, "JDBC")
+Rel(tenant_core, uc_api, "REST API (без единой политики)")
+
+' Умный дом (новые связи)
+Rel(mobile_app, smarthome_gateway, "REST API / HTTPS\n[OAuth 2.0 + JWT]")
+Rel(smarthome_gateway, smarthome_service, "gRPC / REST")
+Rel(smarthome_service, smarthome_db, "JDBC")
+Rel(smarthome_gateway, smart_intercom_ext, "HTTPS REST\n[mTLS + API Key]")
+Rel(smarthome_gateway, smart_barrier_ext, "HTTPS REST\n[mTLS + API Key]")
+Rel(biometric_proxy, smart_intercom_ext, "HTTPS\n[Биометрия изолирована]")
+Rel(smarthome_service, biometric_proxy, "Только события (no biometric payload)")
+
+' Финансы
+Rel(accountant, accountant_db, "JDBC")
+Rel(accountant, directory, "Internal API")
+
+' Data
+Rel(data_warehouse, bi, "SQL")
+Rel(tenant_core, data_warehouse, "ETL / CDC")
+Rel(crm_app, data_warehouse, "ETL")
+
+@enduml

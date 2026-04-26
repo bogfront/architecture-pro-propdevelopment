@@ -1,0 +1,28 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма контекста C4 — Умный дом (PropDevelopment)
+
+Person(owner, "Собственник жилья", "Житель жилого комплекса PropDevelopment.\nИспользует мобильное приложение.")
+
+System(mobile_app, "Мобильное приложение собственников", "Мобильное приложение PropDevelopment.\nОсновная точка входа для собственников.\nОплата ЖКУ, Умный дом, информация от УК.")
+
+System_Ext(smart_intercom, "Платформа Умный домофон\n(партнёр)", "Внешний партнёрский сервис.\nВидеодомофон + биометрическое\nраспознавание лиц.\nАвтоматическое открытие двери.")
+
+System_Ext(smart_barrier, "Платформа Умный шлагбаум\n(партнёр)", "Внешний партнёрский сервис.\nУправление шлагбаумом +\nраспознавание номерных знаков.\nАвтоматический въезд.")
+
+System_Ext(gov_biometric, "Государственные системы\nбиометрии (ЕБС/ЕСИА)", "Внешняя система.\nВерификация биометрических данных.\nФедеральный закон №572-ФЗ.")
+
+System(prop_backend, "Backend PropDevelopment\n(tenant-core-app + сервисы ЖКУ)", "Внутренние сервисы компании.\nОбработка запросов от мобильного\nприложения. Бизнес-логика.")
+
+Rel(owner, mobile_app, "Управляет умным домом,\nнастраивает доступ", "HTTPS")
+Rel(mobile_app, prop_backend, "Запросы на управление\nустройствами", "HTTPS/REST")
+Rel(prop_backend, smart_intercom, "Управление доступом,\nсписки разрешённых лиц", "HTTPS/REST API")
+Rel(prop_backend, smart_barrier, "Управление шлагбаумом,\nсписки номеров", "HTTPS/REST API")
+Rel(smart_intercom, gov_biometric, "Верификация биометрии", "HTTPS/REST")
+Rel(smart_intercom, prop_backend, "События: проход / отказ", "HTTPS Webhook")
+Rel(smart_barrier, prop_backend, "События: въезд / отказ", "HTTPS Webhook")
+
+@enduml

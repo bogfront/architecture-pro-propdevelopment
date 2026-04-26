@@ -1,0 +1,179 @@
+[
+{
+  "kind": "Event",
+  "apiVersion": "audit.k8s.io/v1",
+  "level": "RequestResponse",
+  "auditID": "a1b2c3",
+  "stage": "ResponseComplete",
+  "requestURI": "/api/v1/namespaces/kube-system/secrets/default-token-xxxxx",
+  "verb": "get",
+  "user": {
+    "username": "system:serviceaccount:secure-ops:monitoring",
+    "groups": [
+      "system:serviceaccounts",
+      "system:authenticated"
+    ]
+  },
+  "sourceIPs": [
+    "10.0.0.5"
+  ],
+  "objectRef": {
+    "resource": "secrets",
+    "namespace": "kube-system",
+    "name": "default-token-xxxxx",
+    "apiVersion": "v1"
+  },
+  "responseStatus": {
+    "code": 200
+  },
+  "requestReceivedTimestamp": "2026-04-26T10:15:00Z",
+  "stageTimestamp": "2026-04-26T10:15:00Z",
+  "_suspicionReason": "ServiceAccount из другого namespace обращается к kube-system"
+},
+{
+  "kind": "Event",
+  "apiVersion": "audit.k8s.io/v1",
+  "level": "RequestResponse",
+  "auditID": "b2c3d4",
+  "stage": "ResponseComplete",
+  "requestURI": "/api/v1/namespaces/secure-ops/pods",
+  "verb": "create",
+  "user": {
+    "username": "kubectl-admin",
+    "groups": [
+      "system:masters"
+    ]
+  },
+  "sourceIPs": [
+    "192.168.1.10"
+  ],
+  "objectRef": {
+    "resource": "pods",
+    "namespace": "secure-ops",
+    "name": "privileged-pod",
+    "apiVersion": "v1"
+  },
+  "requestObject": {
+    "spec": {
+      "containers": [
+        {
+          "name": "pwn",
+          "image": "alpine",
+          "securityContext": {
+            "privileged": true
+          }
+        }
+      ]
+    }
+  },
+  "responseStatus": {
+    "code": 201
+  },
+  "requestReceivedTimestamp": "2026-04-26T10:16:30Z",
+  "stageTimestamp": "2026-04-26T10:16:30Z",
+  "_suspicionReason": "Создание привилегированного пода (privileged: true)"
+},
+{
+  "kind": "Event",
+  "apiVersion": "audit.k8s.io/v1",
+  "level": "RequestResponse",
+  "auditID": "c3d4e5",
+  "stage": "ResponseComplete",
+  "requestURI": "/api/v1/namespaces/kube-system/pods/coredns-abc123/exec",
+  "verb": "create",
+  "user": {
+    "username": "kubectl-admin",
+    "groups": [
+      "system:masters"
+    ]
+  },
+  "sourceIPs": [
+    "192.168.1.10"
+  ],
+  "objectRef": {
+    "resource": "pods",
+    "namespace": "kube-system",
+    "name": "coredns-abc123",
+    "subresource": "exec",
+    "apiVersion": "v1"
+  },
+  "responseStatus": {
+    "code": 101
+  },
+  "requestReceivedTimestamp": "2026-04-26T10:17:00Z",
+  "stageTimestamp": "2026-04-26T10:17:00Z",
+  "_suspicionReason": "Использование exec в под — потенциальное несанкционированное выполнение команд"
+},
+{
+  "kind": "Event",
+  "apiVersion": "audit.k8s.io/v1",
+  "level": "RequestResponse",
+  "auditID": "d4e5f6",
+  "stage": "ResponseComplete",
+  "requestURI": "/api/v1/namespaces/secure-ops/rolebindings",
+  "verb": "create",
+  "user": {
+    "username": "kubectl-admin",
+    "groups": [
+      "system:masters"
+    ]
+  },
+  "sourceIPs": [
+    "192.168.1.10"
+  ],
+  "objectRef": {
+    "resource": "rolebindings",
+    "namespace": "secure-ops",
+    "name": "escalate-binding",
+    "apiVersion": "rbac.authorization.k8s.io/v1"
+  },
+  "requestObject": {
+    "subjects": [
+      {
+        "kind": "ServiceAccount",
+        "name": "monitoring",
+        "namespace": "secure-ops"
+      }
+    ],
+    "roleRef": {
+      "kind": "ClusterRole",
+      "name": "cluster-admin"
+    }
+  },
+  "responseStatus": {
+    "code": 201
+  },
+  "requestReceivedTimestamp": "2026-04-26T10:18:00Z",
+  "stageTimestamp": "2026-04-26T10:18:00Z",
+  "_suspicionReason": "Создание RoleBinding с правами cluster-admin — потенциальная эскалация привилегий"
+},
+{
+  "kind": "Event",
+  "apiVersion": "audit.k8s.io/v1",
+  "level": "Metadata",
+  "auditID": "e5f6g7",
+  "stage": "ResponseComplete",
+  "requestURI": "/api/v1/namespaces/kube-system/configmaps/audit-policy",
+  "verb": "delete",
+  "user": {
+    "username": "admin",
+    "groups": [
+      "system:masters"
+    ]
+  },
+  "sourceIPs": [
+    "192.168.1.10"
+  ],
+  "objectRef": {
+    "resource": "configmaps",
+    "namespace": "kube-system",
+    "name": "audit-policy"
+  },
+  "responseStatus": {
+    "code": 200
+  },
+  "requestReceivedTimestamp": "2026-04-26T10:19:00Z",
+  "stageTimestamp": "2026-04-26T10:19:00Z",
+  "_suspicionReason": "Удаление или изменение политики аудита — попытка скрыть следы"
+}
+]

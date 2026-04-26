@@ -1,0 +1,40 @@
+# БЕЗОПАСНЫЙ манифест — исправление 03-root-user-pod.yaml
+# runAsUser: 0 заменён на непривилегированного пользователя
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-secure-3
+  namespace: audit-zone
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: nginx
+      image: nginx:alpine
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        # Исправлено: было runAsUser: 0 (root), стало runAsUser: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        capabilities:
+          drop:
+            - ALL
+      volumeMounts:
+        - name: tmp-dir
+          mountPath: /tmp
+        - name: nginx-cache
+          mountPath: /var/cache/nginx
+        - name: nginx-run
+          mountPath: /var/run
+  volumes:
+    - name: tmp-dir
+      emptyDir: {}
+    - name: nginx-cache
+      emptyDir: {}
+    - name: nginx-run
+      emptyDir: {}

@@ -1,0 +1,13 @@
+# НЕБЕЗОПАСНЫЙ манифест — нарушение: запуск от root (UID 0)
+# Этот под НЕ пройдёт валидацию в namespace audit-zone с PodSecurity restricted
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-root-user
+  namespace: audit-zone
+spec:
+  containers:
+    - name: nginx
+      image: nginx
+      securityContext:
+        runAsUser: 0

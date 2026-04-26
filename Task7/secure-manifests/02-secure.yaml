@@ -1,0 +1,45 @@
+# БЕЗОПАСНЫЙ манифест — исправление 02-hostpath-pod.yaml
+# hostPath заменён на emptyDir (изолированный том без доступа к хосту)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-secure-2
+  namespace: audit-zone
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: nginx
+      image: nginx:alpine
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        runAsUser: 1000
+        capabilities:
+          drop:
+            - ALL
+      volumeMounts:
+        # Заменено: hostPath → emptyDir (изолированный ephemeral том)
+        - name: app-data
+          mountPath: /data
+        - name: tmp-dir
+          mountPath: /tmp
+        - name: nginx-cache
+          mountPath: /var/cache/nginx
+        - name: nginx-run
+          mountPath: /var/run
+  volumes:
+    # Убрано: hostPath volume
+    - name: app-data
+      emptyDir: {}
+    - name: tmp-dir
+      emptyDir: {}
+    - name: nginx-cache
+      emptyDir: {}
+    - name: nginx-run
+      emptyDir: {}

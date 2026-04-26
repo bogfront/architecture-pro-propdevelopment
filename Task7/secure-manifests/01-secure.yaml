@@ -1,0 +1,40 @@
+# БЕЗОПАСНЫЙ манифест — исправление 01-privileged-pod.yaml
+# Соответствует PodSecurity restricted + OPA Gatekeeper правилам
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-secure-1
+  namespace: audit-zone
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: nginx
+      image: nginx:alpine
+      securityContext:
+        # Убрано: privileged: true
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        runAsUser: 1000
+        capabilities:
+          drop:
+            - ALL
+      volumeMounts:
+        - name: tmp-dir
+          mountPath: /tmp
+        - name: nginx-cache
+          mountPath: /var/cache/nginx
+        - name: nginx-run
+          mountPath: /var/run
+  volumes:
+    - name: tmp-dir
+      emptyDir: {}
+    - name: nginx-cache
+      emptyDir: {}
+    - name: nginx-run
+      emptyDir: {}

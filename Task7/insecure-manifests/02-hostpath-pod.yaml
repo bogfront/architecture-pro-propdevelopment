@@ -1,0 +1,19 @@
+# НЕБЕЗОПАСНЫЙ манифест — нарушение: монтирование hostPath
+# Этот под НЕ пройдёт валидацию в namespace audit-zone с PodSecurity restricted
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-hostpath
+  namespace: audit-zone
+spec:
+  containers:
+    - name: nginx
+      image: nginx
+      volumeMounts:
+        - name: host-data
+          mountPath: /host-data
+  volumes:
+    - name: host-data
+      hostPath:
+        path: /data
+        type: DirectoryOrCreate
